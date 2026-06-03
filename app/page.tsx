@@ -1,0 +1,239 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { useDeadlines } from "@/hooks/useDeadlines";
+import { useNotifications } from "@/hooks/useNotifications";
+import Header from "@/components/Header";
+import SummaryCards from "@/components/SummaryCards";
+import FilterBar, { type StatusFilter, type UrgencyFilter, type SortBy } from "@/components/FilterBar";
+import DeadlineCard from "@/components/DeadlineCard";
+import DeadlineForm from "@/components/DeadlineForm";
+import { Deadline, DeadlineInput } from "@/lib/types";
+import { getUrgency } from "@/lib/urgency";
+
+export default function Home() {
+  const { deadlines, loading, add, edit, remove, complete, uncomplete } = useDeadlines();
+  const { permission, requestPermission } = useNotifications(deadlines);
+
+  const [showForm, setShowForm] = useState(false);
+  const [editingDeadline, setEditingDeadline] = useState<Deadline | null>(null);
+
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
+  const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>("all");
+  const [sortBy, setSortBy] = useState<SortBy>("dueDate");
+
+  // All unique categories
+  const allCategories = useMemo(() => {
+    const defaults = ["Bills", "Subscriptions", "School", "Work", "Personal", "Renewal"];
+    const fromData = deadlines.map((d) => d.category);
+    return Array.from(new Set([...defaults, ...fromData])).sort();
+  }, [deadlines]);
+
+  // Summary stats
+  const stats = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const endOfToday = new Date(now);
+    endOfToday.setHours(23, 59, 59, 999);
+    const endOfWeek = new Date(now);
+    endOfWeek.setDate(endOfWeek.getDate() + 7);
+    endOfWeek.setHours(23, 59, 59, 999);
+
+    const active = deadlines.filter((d) => !d.isComplete);
+    return {
+      total: active.length,
+      today: active.filter((d) => {
+        const due = new Date(d.dueDate);
+        return due >= startOfToday && due <= endOfToday;
+      }).length,
+      week: active.filter((d) => new Date(d.dueDate) <= endOfWeek).length,
+      overdue: active.filter((d) => new Date(d.dueDate) < now).length,
+    };
+  }, [deadlines]);
+
+  // Filtered + sorted list
+  const filtered = useMemo(() => {
+    let list = [...deadlines];
+
+    if (statusFilter === "active") list = list.filter((d) => !d.isComplete);
+    else if (statusFilter === "completed") list = list.filter((d) => d.isComplete);
+
+    if (categoryFilter !== "all") list = list.filter((d) => d.category === categoryFilter);
+
+    if (urgencyFilter === "thisWeek") {
+      list = list.filter((d) => ["today", "soon", "week"].includes(getUrgency(d.dueDate, d.isComplete)));
+    } else if (urgencyFilter !== "all") {
+      list = list.filter((d) => getUrgency(d.dueDate, d.isComplete) === urgencyFilter);
+    }
+
+    list.sort((a, b) => {
+      switch (sortBy) {
+        case "dueDate":     return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+        case "dueDateDesc": return new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime();
+        case "createdAt":   return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case "category":    return a.category.localeCompare(b.category);
+        case "title":       return a.title.localeCompare(b.title);
+        default:            return 0;
+      }
+    });
+
+    return list;
+  }, [deadlines, statusFilter, categoryFilter, urgencyFilter, sortBy]);
+
+  // Summary card click → quick-filter
+  function handleSummaryClick(filter: "all" | "today" | "week" | "overdue") {
+    setStatusFilter("active");
+    switch (filter) {
+      case "all":     setUrgencyFilter("all"); break;
+      case "today":   setUrgencyFilter("today"); break;
+      case "week":    setUrgencyFilter("thisWeek"); break;
+      case "overdue": setUrgencyFilter("overdue"); break;
+    }
+  }
+
+  async function handleSubmit(input: DeadlineInput) {
+    if (editingDeadline) {
+      await edit(editingDeadline.id, input);
+    } else {
+      await add(input);
+    }
+    setShowForm(false);
+    setEditingDeadline(null);
+  }
+
+  function openAdd() {
+    setEditingDeadline(null);
+    setShowForm(true);
+  }
+
+  function openEdit(d: Deadline) {
+    setEditingDeadline(d);
+    setShowForm(true);
+  }
+
+  function closeForm() {
+    setShowForm(false);
+    setEditingDeadline(null);
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-slate-400 text-sm animate-pulse">Loading…</div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Header onAdd={openAdd} />
+
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+        {/* Notification banner */}
+        {permission === "default" && (
+          <div className="mb-5 flex items-center justify-between bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-blue-800 dark:text-blue-300">
+                🔔 Enable deadline reminders
+              </p>
+              <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
+                Get browser notifications before your deadlines are due
+              </p>
+            </div>
+            <button
+              onClick={requestPermission}
+              className="flex-shrink-0 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-colors ml-4"
+            >
+              Enable
+            </button>
+          </div>
+        )}
+
+        <SummaryCards stats={stats} onCardClick={handleSummaryClick} />
+
+        <FilterBar
+          categories={allCategories}
+          categoryFilter={categoryFilter}
+          statusFilter={statusFilter}
+          urgencyFilter={urgencyFilter}
+          sortBy={sortBy}
+          onCategoryChange={setCategoryFilter}
+          onStatusChange={setStatusFilter}
+          onUrgencyChange={setUrgencyFilter}
+          onSortChange={setSortBy}
+        />
+
+        {/* Deadline list */}
+        <div className="mt-5 space-y-2.5">
+          {filtered.length === 0 ? (
+            <div className="text-center py-20">
+              {deadlines.length === 0 ? (
+                <>
+                  <p className="text-4xl mb-4">📋</p>
+                  <h3 className="text-base font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    No deadlines yet
+                  </h3>
+                  <p className="text-sm text-slate-400 mb-6">
+                    Add your first deadline to get started
+                  </p>
+                  <button
+                    onClick={openAdd}
+                    className="bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors"
+                  >
+                    Add Deadline
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-4xl mb-3">🔍</p>
+                  <p className="text-sm text-slate-400">
+                    No deadlines match your current filters
+                  </p>
+                  <button
+                    onClick={() => {
+                      setCategoryFilter("all");
+                      setUrgencyFilter("all");
+                      setStatusFilter("all");
+                    }}
+                    className="mt-4 text-xs text-violet-600 dark:text-violet-400 hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            filtered.map((d) => (
+              <DeadlineCard
+                key={d.id}
+                deadline={d}
+                onEdit={openEdit}
+                onDelete={remove}
+                onComplete={complete}
+                onUncomplete={uncomplete}
+              />
+            ))
+          )}
+        </div>
+
+        {/* Subtle result count */}
+        {filtered.length > 0 && (
+          <p className="text-center text-xs text-slate-300 dark:text-slate-600 mt-8">
+            {filtered.length} deadline{filtered.length !== 1 ? "s" : ""}
+          </p>
+        )}
+      </main>
+
+      {showForm && (
+        <DeadlineForm
+          deadline={editingDeadline}
+          categories={allCategories}
+          onSubmit={handleSubmit}
+          onClose={closeForm}
+        />
+      )}
+    </>
+  );
+}

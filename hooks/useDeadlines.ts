@@ -1,0 +1,79 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { Deadline, DeadlineInput } from "@/lib/types";
+import { deadlineService, seedIfEmpty } from "@/lib/storage";
+import { getNextOccurrence } from "@/lib/recurring";
+
+export function useDeadlines() {
+  const [deadlines, setDeadlines] = useState<Deadline[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    await seedIfEmpty();
+    const all = await deadlineService.getAll();
+    setDeadlines(all);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const add = useCallback(async (input: DeadlineInput) => {
+    const created = await deadlineService.create(input);
+    setDeadlines((prev) => [...prev, created]);
+    return created;
+  }, []);
+
+  const edit = useCallback(async (id: string, changes: Partial<DeadlineInput>) => {
+    const updated = await deadlineService.update(id, changes);
+    setDeadlines((prev) => prev.map((d) => (d.id === id ? updated : d)));
+    return updated;
+  }, []);
+
+  const remove = useCallback(async (id: string) => {
+    await deadlineService.remove(id);
+    setDeadlines((prev) => prev.filter((d) => d.id !== id));
+  }, []);
+
+  const complete = useCallback(
+    async (id: string) => {
+      const deadline = deadlines.find((d) => d.id === id);
+      if (!deadline) return;
+
+      const updated = await deadlineService.update(id, { isComplete: true });
+
+      let next: Deadline | null = null;
+
+      // Auto-generate next occurrence for recurring deadlines
+      if (deadline.recurring !== "none") {
+        const nextDate = getNextOccurrence(deadline.dueDate, deadline.recurring);
+        if (nextDate) {
+          next = await deadlineService.create({
+            title: deadline.title,
+            category: deadline.category,
+            dueDate: nextDate,
+            notes: deadline.notes,
+            isComplete: false,
+            recurring: deadline.recurring,
+            reminderDaysBefore: deadline.reminderDaysBefore,
+          });
+        }
+      }
+
+      setDeadlines((prev) => {
+        const list = prev.map((d) => (d.id === id ? updated : d));
+        return next ? [...list, next] : list;
+      });
+    },
+    [deadlines]
+  );
+
+  const uncomplete = useCallback(async (id: string) => {
+    const updated = await deadlineService.update(id, { isComplete: false });
+    setDeadlines((prev) => prev.map((d) => (d.id === id ? updated : d)));
+  }, []);
+
+  return { deadlines, loading, add, edit, remove, complete, uncomplete };
+}
