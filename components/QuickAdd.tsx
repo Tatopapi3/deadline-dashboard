@@ -54,12 +54,12 @@ export default function QuickAdd({ categories, onDraft }: Props) {
           onChange={(e) => setText(e.target.value)}
           maxLength={400}
           placeholder='Type it like you’d say it: "renew passport by March 3, remind me a week before"'
-          className="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+          className="flex-1 min-w-0 glass shadow-sm border border-slate-200/80 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
         />
         <button
           type="submit"
           disabled={busy || !text.trim()}
-          className="flex-shrink-0 flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold px-4 rounded-xl transition-colors"
+          className="flex-shrink-0 flex items-center gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 shadow-lg shadow-violet-500/25 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold px-5 rounded-2xl transition-all"
         >
           <span aria-hidden>✨</span>
           {busy ? "Reading…" : "Quick add"}

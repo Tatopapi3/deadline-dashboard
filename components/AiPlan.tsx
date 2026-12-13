@@ -57,7 +57,7 @@ export default function AiPlan({ deadlines }: { deadlines: Deadline[] }) {
   }
 
   return (
-    <section className="mb-5 rounded-2xl border border-violet-200 dark:border-violet-800/60 bg-violet-50/70 dark:bg-violet-950/20 p-4" aria-label="AI plan">
+    <section className="mb-5 rounded-2xl border border-violet-200/80 dark:border-violet-800/60 glass shadow-lg shadow-violet-500/10 p-5" aria-label="AI plan">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-semibold text-violet-900 dark:text-violet-200">{plan.headline}</p>
         <button onClick={() => setPlan(null)} aria-label="Dismiss plan" className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-lg leading-none">×</button>

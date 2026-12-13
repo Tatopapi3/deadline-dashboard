@@ -163,6 +163,18 @@ export default function Home() {
           </div>
         )}
 
+        <div className="rise mb-5">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            <span className="gradient-text">
+              {stats.overdue > 0 ? `${stats.overdue} overdue.` : stats.today > 0 ? `${stats.today} due today.` : stats.total > 0 ? "You're on track." : "A clean slate."}
+            </span>{" "}
+            <span className="text-slate-900 dark:text-white">
+              {stats.total > 0 ? `${stats.total} open, ${stats.week} this week.` : "Add your first deadline."}
+            </span>
+          </h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Everything that&apos;s due, in one place, ranked by how urgent it really is.</p>
+        </div>
+
         <QuickAdd categories={allCategories} onDraft={openDraft} />
 
         <SummaryCards stats={stats} onCardClick={handleSummaryClick} />

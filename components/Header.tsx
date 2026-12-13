@@ -26,10 +26,10 @@ export default function Header({ onAdd }: Props) {
   }
 
   return (
-    <header className="sticky top-0 z-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+    <header className="sticky top-0 z-20 glass border-b border-white/60 dark:border-white/10">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <span className="text-xl select-none">📅</span>
+          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 via-blue-500 to-pink-500 grid place-items-center text-base shadow-lg shadow-violet-500/30 select-none">📅</span>
           <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
             Deadline Dashboard
           </h1>
@@ -54,7 +54,7 @@ export default function Header({ onAdd }: Props) {
 
           <button
             onClick={onAdd}
-            className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors"
+            className="flex items-center gap-1.5 bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg shadow-violet-500/25 hover:-translate-y-px transition-all"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />

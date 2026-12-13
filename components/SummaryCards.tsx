@@ -47,14 +47,15 @@ const CARDS = [
 
 export default function SummaryCards({ stats, onCardClick }: Props) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-      {CARDS.map((c) => (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+      {CARDS.map((c, i) => (
         <button
           key={c.key}
           onClick={() => onCardClick(c.filter)}
-          className={`${c.colorBg} border rounded-xl p-4 text-left transition-all group`}
+          style={{ "--i": i } as React.CSSProperties}
+          className={`${c.colorBg} rise relative overflow-hidden glass border rounded-2xl p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl group`}
         >
-          <div className={`text-2xl font-bold tabular-nums ${c.colorVal}`}>
+          <div className={`text-3xl font-extrabold tabular-nums tracking-tight ${c.colorVal}`}>
             {stats[c.key]}
           </div>
           <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
