@@ -8,6 +8,8 @@ import SummaryCards from "@/components/SummaryCards";
 import FilterBar, { type StatusFilter, type UrgencyFilter, type SortBy } from "@/components/FilterBar";
 import DeadlineCard from "@/components/DeadlineCard";
 import DeadlineForm from "@/components/DeadlineForm";
+import QuickAdd, { type DeadlineDraft } from "@/components/QuickAdd";
+import AiPlan from "@/components/AiPlan";
 import { Deadline, DeadlineInput } from "@/lib/types";
 import { getUrgency } from "@/lib/urgency";
 
@@ -17,6 +19,7 @@ export default function Home() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingDeadline, setEditingDeadline] = useState<Deadline | null>(null);
+  const [draft, setDraft] = useState<DeadlineDraft | null>(null);
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
@@ -101,10 +104,18 @@ export default function Home() {
     }
     setShowForm(false);
     setEditingDeadline(null);
+    setDraft(null);
   }
 
   function openAdd() {
     setEditingDeadline(null);
+    setDraft(null);
+    setShowForm(true);
+  }
+
+  function openDraft(d: DeadlineDraft) {
+    setEditingDeadline(null);
+    setDraft(d);
     setShowForm(true);
   }
 
@@ -116,6 +127,7 @@ export default function Home() {
   function closeForm() {
     setShowForm(false);
     setEditingDeadline(null);
+    setDraft(null);
   }
 
   if (loading) {
@@ -151,7 +163,11 @@ export default function Home() {
           </div>
         )}
 
+        <QuickAdd categories={allCategories} onDraft={openDraft} />
+
         <SummaryCards stats={stats} onCardClick={handleSummaryClick} />
+
+        <AiPlan deadlines={deadlines} />
 
         <FilterBar
           categories={allCategories}
@@ -229,6 +245,7 @@ export default function Home() {
       {showForm && (
         <DeadlineForm
           deadline={editingDeadline}
+          draft={draft}
           categories={allCategories}
           onSubmit={handleSubmit}
           onClose={closeForm}
