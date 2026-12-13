@@ -6,6 +6,10 @@ import { RECURRING_LABELS } from "@/lib/recurring";
 
 interface Props {
   deadline: Deadline | null; // null = add mode
+  draft?: {
+    title: string; category: string; dueDate: string; notes: string;
+    recurring: DeadlineInput["recurring"]; reminderDaysBefore: number;
+  } | null; // optional prefill for add mode (e.g. from Quick add)
   categories: string[];
   onSubmit: (input: DeadlineInput) => Promise<void>;
   onClose: () => void;
@@ -32,21 +36,22 @@ const REMINDER_OPTIONS = [
   { value: 7, label: "1 week before" },
 ];
 
-export default function DeadlineForm({ deadline, categories, onSubmit, onClose }: Props) {
+export default function DeadlineForm({ deadline, draft = null, categories, onSubmit, onClose }: Props) {
   const isEdit = deadline !== null;
   const [submitting, setSubmitting] = useState(false);
-  const [showCustomCat, setShowCustomCat] = useState(false);
-  const [customCat, setCustomCat] = useState("");
+  const draftIsCustomCat = !!draft && !(DEFAULT_CATEGORIES as readonly string[]).includes(draft.category);
+  const [showCustomCat, setShowCustomCat] = useState(draftIsCustomCat);
+  const [customCat, setCustomCat] = useState(draftIsCustomCat && draft ? draft.category : "");
   const [errors, setErrors] = useState<{ title?: string; dueDate?: string; customCat?: string }>({});
 
   const [form, setForm] = useState({
-    title: "",
-    category: "Personal",
-    dueDate: defaultDueDatetime(),
-    notes: "",
+    title: draft?.title ?? "",
+    category: draft && !draftIsCustomCat ? draft.category : "Personal",
+    dueDate: draft?.dueDate ?? defaultDueDatetime(),
+    notes: draft?.notes ?? "",
     isComplete: false,
-    recurring: "none" as DeadlineInput["recurring"],
-    reminderDaysBefore: 1,
+    recurring: (draft?.recurring ?? "none") as DeadlineInput["recurring"],
+    reminderDaysBefore: draft?.reminderDaysBefore ?? 1,
   });
 
   // Populate when editing

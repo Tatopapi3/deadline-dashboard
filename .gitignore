@@ -6,3 +6,6 @@ node_modules/
 out/
 *.log
 .DS_Store
+.vercel
+*.tsbuildinfo
+next-env.d.ts

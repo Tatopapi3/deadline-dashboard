@@ -30,10 +30,11 @@ export default function DeadlineCard({
 
   return (
     <div
-      className={`rounded-xl border p-4 transition-all hover:shadow-sm ${cfg.cardClass}`}
+      className={`rise relative overflow-hidden rounded-2xl border p-4 pl-5 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${cfg.cardClass}`}
       role="article"
       aria-label={`${d.title} — ${cfg.label}`}
     >
+      <span aria-hidden className={`absolute left-0 top-0 bottom-0 w-1.5 ${cfg.dotClass}`} />
       <div className="flex items-start gap-3">
         {/* Complete toggle */}
         <button
