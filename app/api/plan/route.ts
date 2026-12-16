@@ -1,9 +1,9 @@
 import { aiConfigured, callTool } from "@/lib/ai";
 import { clientIp, rateLimit, readJsonObject, tooManyRequests } from "@/lib/apiGuard";
+import { isRealLocalDateTime } from "@/lib/localTime";
 
 export const maxDuration = 25;
 
-const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const MAX_ITEMS = 40;
 
 const day = (local: string) => new Date(`${local}:00`).toLocaleDateString("en-US", { weekday: "long" });
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
 
   const body = await readJsonObject(req);
-  const now = typeof body?.now === "string" && LOCAL_DATETIME.test(body.now) ? body.now : null;
+  const now = isRealLocalDateTime(body?.now) ? body.now : null;
   const raw = Array.isArray(body?.deadlines) ? body.deadlines : null;
   if (!now || !raw || raw.length === 0) {
     return Response.json({ error: "Add a deadline first, then ask for a plan." }, { status: 400 });
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     .map((d: unknown) => {
       const o = (d ?? {}) as Record<string, unknown>;
       const title = typeof o.title === "string" ? o.title.slice(0, 120) : "";
-      const due = typeof o.due === "string" && LOCAL_DATETIME.test(o.due) ? o.due : "";
+      const due = isRealLocalDateTime(o.due) ? o.due : "";
       if (!title || !due) return null;
       const cat = typeof o.category === "string" ? o.category.slice(0, 40) : "";
       const notes = typeof o.notes === "string" && o.notes ? ` — ${o.notes.slice(0, 160)}` : "";
