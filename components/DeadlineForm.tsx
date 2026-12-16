@@ -39,39 +39,17 @@ const REMINDER_OPTIONS = [
 export default function DeadlineForm({ deadline, draft = null, categories, onSubmit, onClose }: Props) {
   const isEdit = deadline !== null;
   const [submitting, setSubmitting] = useState(false);
-  const draftIsCustomCat = !!draft && !(DEFAULT_CATEGORIES as readonly string[]).includes(draft.category);
-  const [showCustomCat, setShowCustomCat] = useState(draftIsCustomCat);
-  const [customCat, setCustomCat] = useState(draftIsCustomCat && draft ? draft.category : "");
+  // The form starts from the deadline being edited, else from a Quick add draft, else from defaults. The page gives
+  // each of those its own `key`, so a different deadline always mounts a fresh form (no syncing effect needed).
+  const initial = deadline
+    ? { title: deadline.title, category: deadline.category, dueDate: toDatetimeLocal(deadline.dueDate), notes: deadline.notes ?? "", isComplete: deadline.isComplete, recurring: deadline.recurring, reminderDaysBefore: deadline.reminderDaysBefore }
+    : { title: draft?.title ?? "", category: draft?.category ?? "Personal", dueDate: draft?.dueDate ?? defaultDueDatetime(), notes: draft?.notes ?? "", isComplete: false, recurring: (draft?.recurring ?? "none") as DeadlineInput["recurring"], reminderDaysBefore: draft?.reminderDaysBefore ?? 1 };
+  const initialIsCustomCat = !(DEFAULT_CATEGORIES as readonly string[]).includes(initial.category);
+  const [showCustomCat, setShowCustomCat] = useState(initialIsCustomCat);
+  const [customCat, setCustomCat] = useState(initialIsCustomCat ? initial.category : "");
   const [errors, setErrors] = useState<{ title?: string; dueDate?: string; customCat?: string }>({});
 
-  const [form, setForm] = useState({
-    title: draft?.title ?? "",
-    category: draft && !draftIsCustomCat ? draft.category : "Personal",
-    dueDate: draft?.dueDate ?? defaultDueDatetime(),
-    notes: draft?.notes ?? "",
-    isComplete: false,
-    recurring: (draft?.recurring ?? "none") as DeadlineInput["recurring"],
-    reminderDaysBefore: draft?.reminderDaysBefore ?? 1,
-  });
-
-  // Populate when editing
-  useEffect(() => {
-    if (!deadline) return;
-    const isCustom = !(DEFAULT_CATEGORIES as readonly string[]).includes(deadline.category);
-    setForm({
-      title: deadline.title,
-      category: isCustom ? "Personal" : deadline.category,
-      dueDate: toDatetimeLocal(deadline.dueDate),
-      notes: deadline.notes ?? "",
-      isComplete: deadline.isComplete,
-      recurring: deadline.recurring,
-      reminderDaysBefore: deadline.reminderDaysBefore,
-    });
-    if (isCustom) {
-      setShowCustomCat(true);
-      setCustomCat(deadline.category);
-    }
-  }, [deadline]);
+  const [form, setForm] = useState({ ...initial, category: initialIsCustomCat ? "Personal" : initial.category });
 
   function set<K extends keyof typeof form>(key: K, val: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: val }));

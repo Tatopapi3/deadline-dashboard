@@ -1,6 +1,8 @@
 import { Deadline, URGENCY_CONFIG } from "@/lib/types";
 import { getUrgency, getTimeRemaining, formatDueDate } from "@/lib/urgency";
 import { RECURRING_LABELS } from "@/lib/recurring";
+import { isSnoozed, snoozeAvailable } from "@/lib/reminders";
+import SnoozeMenu from "./SnoozeMenu";
 
 interface Props {
   deadline: Deadline;
@@ -8,6 +10,7 @@ interface Props {
   onDelete: (id: string) => void;
   onComplete: (id: string) => void;
   onUncomplete: (id: string) => void;
+  onSnooze: (id: string, until: Date | null) => void;
 }
 
 export default function DeadlineCard({
@@ -16,6 +19,7 @@ export default function DeadlineCard({
   onDelete,
   onComplete,
   onUncomplete,
+  onSnooze,
 }: Props) {
   const urgency = getUrgency(d.dueDate, d.isComplete);
   const cfg = URGENCY_CONFIG[urgency];
@@ -72,6 +76,7 @@ export default function DeadlineCard({
 
             {/* Action buttons */}
             <div className="flex items-center gap-0.5 flex-shrink-0 -mr-1 -mt-0.5">
+              {snoozeAvailable(d) && <SnoozeMenu deadline={d} onSnooze={onSnooze} />}
               <button
                 onClick={() => onEdit(d)}
                 aria-label="Edit deadline"
@@ -120,6 +125,13 @@ export default function DeadlineCard({
 
             {/* Due date */}
             <span className="text-xs text-slate-400 dark:text-slate-500">{dateStr}</span>
+
+            {/* Snoozed chip */}
+            {isSnoozed(d) && d.snoozedUntil && (
+              <span className="text-[10px] font-semibold text-violet-600 dark:text-violet-300 bg-violet-100 dark:bg-violet-900/40 rounded-full px-2 py-0.5">
+                🔕 Snoozed until {formatDueDate(d.snoozedUntil)}
+              </span>
+            )}
 
             {/* Recurring badge */}
             {d.recurring !== "none" && (

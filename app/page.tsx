@@ -10,12 +10,16 @@ import DeadlineCard from "@/components/DeadlineCard";
 import DeadlineForm from "@/components/DeadlineForm";
 import QuickAdd, { type DeadlineDraft } from "@/components/QuickAdd";
 import AiPlan from "@/components/AiPlan";
+import ReminderToasts from "@/components/ReminderToasts";
 import { Deadline, DeadlineInput } from "@/lib/types";
 import { getUrgency } from "@/lib/urgency";
+import { computeStats } from "@/lib/stats";
+import { buildIcs, icsFileName } from "@/lib/ics";
+import { downloadText } from "@/lib/download";
 
 export default function Home() {
-  const { deadlines, loading, add, edit, remove, complete, uncomplete } = useDeadlines();
-  const { permission, requestPermission } = useNotifications(deadlines);
+  const { deadlines, loading, add, edit, remove, complete, uncomplete, snooze } = useDeadlines();
+  const { permission, requestPermission, alerts, dismissAlert } = useNotifications(deadlines);
 
   const [showForm, setShowForm] = useState(false);
   const [editingDeadline, setEditingDeadline] = useState<Deadline | null>(null);
@@ -33,28 +37,14 @@ export default function Home() {
     return Array.from(new Set([...defaults, ...fromData])).sort();
   }, [deadlines]);
 
-  // Summary stats
-  const stats = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date(now);
-    endOfToday.setHours(23, 59, 59, 999);
-    const endOfWeek = new Date(now);
-    endOfWeek.setDate(endOfWeek.getDate() + 7);
-    endOfWeek.setHours(23, 59, 59, 999);
+  // Summary stats (same urgency rules as the filters, so each card matches the list it opens)
+  const stats = useMemo(() => computeStats(deadlines), [deadlines]);
 
-    const active = deadlines.filter((d) => !d.isComplete);
-    return {
-      total: active.length,
-      today: active.filter((d) => {
-        const due = new Date(d.dueDate);
-        return due >= startOfToday && due <= endOfToday;
-      }).length,
-      week: active.filter((d) => new Date(d.dueDate) <= endOfWeek).length,
-      overdue: active.filter((d) => new Date(d.dueDate) < now).length,
-    };
-  }, [deadlines]);
+  const openCount = useMemo(() => deadlines.filter((d) => !d.isComplete).length, [deadlines]);
+
+  function handleExport() {
+    downloadText(icsFileName(), buildIcs(deadlines), "text/calendar");
+  }
 
   // Filtered + sorted list
   const filtered = useMemo(() => {
@@ -140,7 +130,7 @@ export default function Home() {
 
   return (
     <>
-      <Header onAdd={openAdd} />
+      <Header onAdd={openAdd} onExport={handleExport} exportCount={openCount} />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
         {/* Notification banner */}
@@ -241,6 +231,7 @@ export default function Home() {
                 onDelete={remove}
                 onComplete={complete}
                 onUncomplete={uncomplete}
+                onSnooze={snooze}
               />
             ))
           )}
@@ -254,8 +245,11 @@ export default function Home() {
         )}
       </main>
 
+      <ReminderToasts alerts={alerts} deadlines={deadlines} onSnooze={snooze} onDismiss={dismissAlert} />
+
       {showForm && (
         <DeadlineForm
+          key={editingDeadline ? `edit-${editingDeadline.id}` : draft ? "draft" : "new"}
           deadline={editingDeadline}
           draft={draft}
           categories={allCategories}
