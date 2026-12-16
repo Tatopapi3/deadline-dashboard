@@ -1,72 +1,97 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Deadline } from "@/lib/types";
+import { planReminders, reminderKey, timerDelay } from "@/lib/reminders";
 
 type Permission = "default" | "granted" | "denied" | "unsupported";
 
-export function useNotifications(deadlines: Deadline[]) {
-  const [permission, setPermission] = useState<Permission>("unsupported");
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+/** A reminder that has fired and is waiting for the user (shown as a toast with snooze buttons). */
+export interface ReminderAlert {
+  id: string; // deadline id
+  key: string; // reminderKey at the time it fired
+  firedAt: number;
+}
 
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPermission(Notification.permission as Permission);
-    }
-  }, []);
+const FIRED_KEY = "pdd-fired-v1";
+
+function loadFired(): Set<string> {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(FIRED_KEY) || "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveFired(set: Set<string>) {
+  try {
+    sessionStorage.setItem(FIRED_KEY, JSON.stringify([...set].slice(-200)));
+  } catch {
+    /* private mode: the in-memory set still prevents repeats while the page is open */
+  }
+}
+
+const permissionListeners = new Set<() => void>();
+const subscribePermission = (cb: () => void) => {
+  permissionListeners.add(cb);
+  return () => { permissionListeners.delete(cb); };
+};
+const getPermission = (): Permission => (typeof window !== "undefined" && "Notification" in window ? (Notification.permission as Permission) : "unsupported");
+
+export function useNotifications(deadlines: Deadline[]) {
+  const permission = useSyncExternalStore(subscribePermission, getPermission, (): Permission => "unsupported");
+  const [alerts, setAlerts] = useState<ReminderAlert[]>([]);
+  const [tick, setTick] = useState(0);
+  const fired = useRef<Set<string> | null>(null);
 
   const requestPermission = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
-    const result = await Notification.requestPermission();
-    setPermission(result as Permission);
+    await Notification.requestPermission();
+    permissionListeners.forEach((cb) => cb());
   };
 
+  const dismissAlert = useCallback((id: string) => setAlerts((prev) => prev.filter((a) => a.id !== id)), []);
+
   useEffect(() => {
-    // Clear previous timers
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-
     if (permission !== "granted") return;
+    fired.current ??= loadFired();
+    const seen = fired.current;
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
-    const now = new Date();
-
-    deadlines
-      .filter((d) => !d.isComplete && d.reminderDaysBefore > 0)
-      .forEach((d) => {
-        const due = new Date(d.dueDate);
-        const reminderAt = new Date(
-          due.getTime() - d.reminderDaysBefore * 24 * 60 * 60 * 1000
-        );
-        const msUntil = reminderAt.getTime() - now.getTime();
-
-        if (msUntil <= 0 && due.getTime() > now.getTime()) {
-          // Reminder is overdue but deadline hasn't passed — fire immediately once
-          const key = `notif-${d.id}-${d.updatedAt}`;
-          if (!sessionStorage.getItem(key)) {
-            sessionStorage.setItem(key, "1");
-            new Notification(`📅 Deadline: ${d.title}`, {
-              body: `Due ${formatNotifDate(d.dueDate)} — ${d.category}`,
-              icon: "/favicon.ico",
-            });
-          }
-        } else if (msUntil > 0) {
-          const t = setTimeout(() => {
-            new Notification(`📅 Reminder: ${d.title}`, {
-              body: `Due in ${d.reminderDaysBefore} day${d.reminderDaysBefore !== 1 ? "s" : ""} — ${d.category}`,
-              icon: "/favicon.ico",
-            });
-          }, msUntil);
-          timers.current.push(t);
-        }
+    const fire = (d: Deadline) => {
+      const key = reminderKey(d);
+      if (seen.has(key)) return;
+      seen.add(key);
+      saveFired(seen);
+      setAlerts((prev) => [...prev.filter((a) => a.id !== d.id), { id: d.id, key, firedAt: Date.now() }]);
+      const n = new Notification(`📅 Reminder: ${d.title}`, {
+        body: `Due ${formatNotifDate(d.dueDate)} — ${d.category}`,
+        icon: "/favicon.ico",
       });
-
-    return () => {
-      timers.current.forEach(clearTimeout);
-      timers.current = [];
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
     };
-  }, [deadlines, permission]);
 
-  return { permission, requestPermission };
+    const plan = planReminders(deadlines, Date.now(), seen);
+    plan.fire.forEach(fire);
+
+    for (const { deadline, at } of plan.later) {
+      const { delay, checkpoint } = timerDelay(at, Date.now());
+      timers.push(
+        setTimeout(() => {
+          // setTimeout can't wait longer than ~24.8 days: wake up, re-plan, and wait again
+          if (checkpoint) setTick((t) => t + 1);
+          else fire(deadline);
+        }, delay)
+      );
+    }
+
+    return () => timers.forEach(clearTimeout);
+  }, [deadlines, permission, tick]);
+
+  return { permission, requestPermission, alerts, dismissAlert };
 }
 
 function formatNotifDate(iso: string): string {

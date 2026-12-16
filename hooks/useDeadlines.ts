@@ -3,22 +3,26 @@
 import { useState, useEffect, useCallback } from "react";
 import { Deadline, DeadlineInput } from "@/lib/types";
 import { deadlineService, seedIfEmpty } from "@/lib/storage";
-import { getNextOccurrence } from "@/lib/recurring";
+import { nextRecurringInput } from "@/lib/recurring";
+import { editChanges } from "@/lib/reminders";
 
 export function useDeadlines() {
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    await seedIfEmpty();
-    const all = await deadlineService.getAll();
-    setDeadlines(all);
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    seedIfEmpty()
+      .then(() => deadlineService.getAll())
+      .then((all) => {
+        if (cancelled) return;
+        setDeadlines(all);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const add = useCallback(async (input: DeadlineInput) => {
     const created = await deadlineService.create(input);
@@ -27,9 +31,16 @@ export function useDeadlines() {
   }, []);
 
   const edit = useCallback(async (id: string, changes: Partial<DeadlineInput>) => {
-    const updated = await deadlineService.update(id, changes);
+    const existing = (await deadlineService.getAll()).find((d) => d.id === id);
+    const updated = await deadlineService.update(id, existing ? editChanges(existing, changes) : changes);
     setDeadlines((prev) => prev.map((d) => (d.id === id ? updated : d)));
     return updated;
+  }, []);
+
+  /** Postpone this deadline's reminder until `until` (a Date), or clear the snooze with null. */
+  const snooze = useCallback(async (id: string, until: Date | null) => {
+    const updated = await deadlineService.update(id, { snoozedUntil: until ? until.toISOString() : undefined });
+    setDeadlines((prev) => prev.map((d) => (d.id === id ? updated : d)));
   }, []);
 
   const remove = useCallback(async (id: string) => {
@@ -44,23 +55,9 @@ export function useDeadlines() {
 
       const updated = await deadlineService.update(id, { isComplete: true });
 
-      let next: Deadline | null = null;
-
-      // Auto-generate next occurrence for recurring deadlines
-      if (deadline.recurring !== "none") {
-        const nextDate = getNextOccurrence(deadline.dueDate, deadline.recurring);
-        if (nextDate) {
-          next = await deadlineService.create({
-            title: deadline.title,
-            category: deadline.category,
-            dueDate: nextDate,
-            notes: deadline.notes,
-            isComplete: false,
-            recurring: deadline.recurring,
-            reminderDaysBefore: deadline.reminderDaysBefore,
-          });
-        }
-      }
+      // Auto-generate the next occurrence for recurring deadlines (skipping ones already in the past)
+      const nextInput = nextRecurringInput(deadline);
+      const next: Deadline | null = nextInput ? await deadlineService.create(nextInput) : null;
 
       setDeadlines((prev) => {
         const list = prev.map((d) => (d.id === id ? updated : d));
@@ -75,5 +72,5 @@ export function useDeadlines() {
     setDeadlines((prev) => prev.map((d) => (d.id === id ? updated : d)));
   }, []);
 
-  return { deadlines, loading, add, edit, remove, complete, uncomplete };
+  return { deadlines, loading, add, edit, remove, complete, uncomplete, snooze };
 }
