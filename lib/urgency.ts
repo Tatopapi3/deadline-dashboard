@@ -1,33 +1,43 @@
 import { UrgencyLevel } from "./types";
 
-export function getUrgency(dueDate: string, isComplete: boolean): UrgencyLevel {
+const DAY_MS = 86_400_000;
+
+function sameLocalDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/**
+ * How urgent a deadline is. "today" means the same calendar day (local time) and not yet passed, so it always
+ * matches the "Due Today" summary count; later buckets are measured in whole elapsed time.
+ * `now` is injectable so the boundaries can be tested.
+ */
+export function getUrgency(dueDate: string, isComplete: boolean, now: Date = new Date()): UrgencyLevel {
   if (isComplete) return "complete";
 
-  const now = new Date();
   const due = new Date(dueDate);
   const ms = due.getTime() - now.getTime();
-  const hours = ms / (1000 * 60 * 60);
-  const days = hours / 24;
+  if (Number.isNaN(ms)) return "later"; // unreadable date: don't shout about it
 
   if (ms < 0) return "overdue";
-  if (hours <= 24) return "today";
+  if (sameLocalDay(due, now)) return "today";
+  const days = ms / DAY_MS;
   if (days <= 3) return "soon";
   if (days <= 7) return "week";
   return "later";
 }
 
-export function getTimeRemaining(dueDate: string, isComplete: boolean): string {
+export function getTimeRemaining(dueDate: string, isComplete: boolean, now: Date = new Date()): string {
   if (isComplete) return "Completed";
 
-  const now = new Date();
   const due = new Date(dueDate);
   const ms = due.getTime() - now.getTime();
+  if (Number.isNaN(ms)) return "No valid date";
 
   if (ms < 0) {
     const abs = Math.abs(ms);
     const mins = Math.floor(abs / 60000);
     const hrs = Math.floor(abs / 3600000);
-    const days = Math.floor(abs / 86400000);
+    const days = Math.floor(abs / DAY_MS);
     if (mins < 60) return `${mins}m overdue`;
     if (hrs < 24) return `${hrs}h overdue`;
     return `${days}d overdue`;
@@ -35,7 +45,7 @@ export function getTimeRemaining(dueDate: string, isComplete: boolean): string {
 
   const mins = Math.floor(ms / 60000);
   const hrs = Math.floor(ms / 3600000);
-  const days = Math.floor(ms / 86400000);
+  const days = Math.floor(ms / DAY_MS);
 
   if (mins < 60) return `${mins}m left`;
   if (hrs < 24) return `${hrs}h left`;
@@ -43,17 +53,16 @@ export function getTimeRemaining(dueDate: string, isComplete: boolean): string {
   return `${days} days left`;
 }
 
-export function formatDueDate(dueDate: string): string {
+export function formatDueDate(dueDate: string, now: Date = new Date()): string {
   const due = new Date(dueDate);
-  const now = new Date();
+  if (Number.isNaN(due.getTime())) return "No valid date";
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
 
   const time = due.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const dueStr = due.toDateString();
 
-  if (dueStr === now.toDateString()) return `Today at ${time}`;
-  if (dueStr === tomorrow.toDateString()) return `Tomorrow at ${time}`;
+  if (sameLocalDay(due, now)) return `Today at ${time}`;
+  if (sameLocalDay(due, tomorrow)) return `Tomorrow at ${time}`;
 
   const sameYear = due.getFullYear() === now.getFullYear();
   const date = due.toLocaleDateString([], {
