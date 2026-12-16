@@ -24,14 +24,56 @@ export interface DeadlineService {
 
 // ─── localStorage implementation ────────────────────────────────────────────
 
-function read(): Deadline[] {
-  if (typeof window === "undefined") return [];
+const RECURRING = ["none", "daily", "weekly", "monthly", "yearly"] as const;
+const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
+
+/** Coerce one stored item into a valid Deadline, or null if it can't be salvaged (no id, title or readable date). */
+export function normalizeDeadline(raw: unknown): Deadline | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.id !== "string" || !o.id || typeof o.title !== "string" || !o.title.trim() || !isIso(o.dueDate)) return null;
+  const now = ts();
+  const lead = typeof o.reminderDaysBefore === "number" && Number.isFinite(o.reminderDaysBefore) ? Math.max(0, Math.min(365, Math.round(o.reminderDaysBefore))) : 0;
+  const item: Deadline = {
+    id: o.id,
+    title: o.title,
+    category: typeof o.category === "string" && o.category.trim() ? o.category : "Personal",
+    dueDate: o.dueDate,
+    isComplete: o.isComplete === true,
+    recurring: (RECURRING as readonly unknown[]).includes(o.recurring) ? (o.recurring as Deadline["recurring"]) : "none",
+    reminderDaysBefore: lead,
+    createdAt: isIso(o.createdAt) ? o.createdAt : now,
+    updatedAt: isIso(o.updatedAt) ? o.updatedAt : now,
+  };
+  if (typeof o.notes === "string" && o.notes) item.notes = o.notes;
+  if (isIso(o.snoozedUntil)) item.snoozedUntil = o.snoozedUntil;
+  return item;
+}
+
+/** Parse what is in localStorage. Corrupt JSON, a non-array value or bad items never crash the app: they are skipped. */
+export function parseStored(raw: string | null): Deadline[] {
+  if (!raw) return [];
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Deadline[]) : [];
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    const seen = new Set<string>();
+    const out: Deadline[] = [];
+    for (const item of data) {
+      const d = normalizeDeadline(item);
+      if (d && !seen.has(d.id)) {
+        seen.add(d.id);
+        out.push(d);
+      }
+    }
+    return out;
   } catch {
     return [];
   }
+}
+
+function read(): Deadline[] {
+  if (typeof window === "undefined") return [];
+  return parseStored(localStorage.getItem(KEY));
 }
 
 function write(items: Deadline[]): void {
@@ -126,10 +168,17 @@ const SAMPLES: DeadlineInput[] = [
   },
 ];
 
+const SEEDED_KEY = "pdd-seeded-v1";
+
+/** Adds the sample deadlines the first time only. (It used to re-seed whenever the list was empty, so deleting everything brought them back.) */
 export async function seedIfEmpty(): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (localStorage.getItem(SEEDED_KEY)) return;
   const all = await deadlineService.getAll();
-  if (all.length > 0) return;
-  for (const s of SAMPLES) {
-    await deadlineService.create(s);
+  if (all.length === 0) {
+    for (const s of SAMPLES) {
+      await deadlineService.create(s);
+    }
   }
+  localStorage.setItem(SEEDED_KEY, "1");
 }

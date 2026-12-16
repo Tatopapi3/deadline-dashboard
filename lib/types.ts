@@ -10,6 +10,8 @@ export interface Deadline {
   isComplete: boolean;
   recurring: RecurringInterval;
   reminderDaysBefore: number; // 0 = off, 1/3/7 = days before
+  /** ISO 8601. While in the future the reminder is postponed to this moment (see lib/reminders.ts). */
+  snoozedUntil?: string;
   createdAt: string;    // ISO 8601
   updatedAt: string;    // ISO 8601
 }
