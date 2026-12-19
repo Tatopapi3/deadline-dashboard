@@ -1,12 +1,12 @@
 import { aiConfigured, callTool } from "@/lib/ai";
 import { clientIp, rateLimit, readJsonObject, tooManyRequests } from "@/lib/apiGuard";
+import { isRealLocalDateTime } from "@/lib/localTime";
 
 export const maxDuration = 20;
 
 const MAX_TEXT = 400;
 const RECURRING = ["none", "daily", "weekly", "monthly", "yearly"] as const;
 const REMINDERS = [0, 1, 3, 7];
-const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 interface Parsed {
   title: string;
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
 
   const body = await readJsonObject(req);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
-  const now = typeof body?.now === "string" && LOCAL_DATETIME.test(body.now) ? body.now : null;
+  const now = isRealLocalDateTime(body?.now) ? body.now : null;
   if (!text || text.length > MAX_TEXT || !now) {
     return Response.json({ error: `Describe the deadline in up to ${MAX_TEXT} characters.` }, { status: 400 });
   }
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     });
 
     const due = typeof out.dueDate === "string" ? out.dueDate.slice(0, 16) : "";
-    if (!LOCAL_DATETIME.test(due) || Number.isNaN(new Date(due).getTime())) {
+    if (!isRealLocalDateTime(due)) {
       return Response.json({ error: "Couldn't work out a date from that. Try including one." }, { status: 422 });
     }
     return Response.json({

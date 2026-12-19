@@ -1,21 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 interface Props {
   onAdd: () => void;
+  onExport: () => void;
+  exportCount: number;
 }
 
-export default function Header({ onAdd }: Props) {
-  const [dark, setDark] = useState(false);
+/** The theme lives on <html class="dark"> (set before paint by the layout script): read it from there. */
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+const isDark = () => document.documentElement.classList.contains("dark");
 
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
+export default function Header({ onAdd, onExport, exportCount }: Props) {
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
 
   function toggleDark() {
     const next = !dark;
-    setDark(next);
     if (next) {
       document.documentElement.classList.add("dark");
       localStorage.setItem("pdd-theme", "dark");
@@ -50,6 +55,19 @@ export default function Header({ onAdd }: Props) {
                 <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
               </svg>
             )}
+          </button>
+
+          <button
+            onClick={onExport}
+            disabled={exportCount === 0}
+            aria-label={`Export ${exportCount} open deadline${exportCount === 1 ? "" : "s"} to calendar (.ics)`}
+            title="Export open deadlines to a calendar file (.ics)"
+            className="flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3M4 11h16M5 21h14a1 1 0 001-1V7a1 1 0 00-1-1H5a1 1 0 00-1 1v13a1 1 0 001 1zm7-9v6m0 0l-2.5-2.5M12 18l2.5-2.5" />
+            </svg>
+            <span className="hidden sm:inline">Export .ics</span>
           </button>
 
           <button

@@ -62,10 +62,11 @@ export default function FilterBar({
             <button
               key={t.value}
               onClick={() => onStatusChange(t.value)}
+              aria-pressed={statusFilter === t.value}
               className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
                 statusFilter === t.value
                   ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               {t.label}
@@ -78,6 +79,7 @@ export default function FilterBar({
         {/* Urgency + Sort selects */}
         <select
           value={urgencyFilter}
+          aria-label="Filter by urgency"
           onChange={(e) => onUrgencyChange(e.target.value as UrgencyFilter)}
           className={selectClass}
         >
@@ -90,6 +92,7 @@ export default function FilterBar({
 
         <select
           value={sortBy}
+          aria-label="Sort deadlines"
           onChange={(e) => onSortChange(e.target.value as SortBy)}
           className={selectClass}
         >
