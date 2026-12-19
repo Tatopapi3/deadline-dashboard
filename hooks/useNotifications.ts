@@ -66,7 +66,7 @@ export function useNotifications(deadlines: Deadline[]) {
       setAlerts((prev) => [...prev.filter((a) => a.id !== d.id), { id: d.id, key, firedAt: Date.now() }]);
       const n = new Notification(`📅 Reminder: ${d.title}`, {
         body: `Due ${formatNotifDate(d.dueDate)} — ${d.category}`,
-        icon: "/favicon.ico",
+        icon: "/icon.svg",
       });
       n.onclick = () => {
         window.focus();
