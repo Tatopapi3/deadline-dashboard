@@ -54,7 +54,7 @@ export default function ReminderToasts({ alerts, deadlines, onSnooze, onDismiss 
             </button>
           </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Snooze ${d.title}`}>
-            <span className="text-[11px] text-slate-400 mr-0.5">Snooze:</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mr-0.5">Snooze:</span>
             {SNOOZE_OPTIONS.map((o) => (
               <button
                 key={o.id}
@@ -67,7 +67,7 @@ export default function ReminderToasts({ alerts, deadlines, onSnooze, onDismiss 
           </div>
         </div>
       ))}
-      {hidden > 0 && <p className="text-center text-[11px] text-slate-400">+{hidden} more reminder{hidden === 1 ? "" : "s"}</p>}
+      {hidden > 0 && <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">+{hidden} more reminder{hidden === 1 ? "" : "s"}</p>}
     </div>
   );
 }

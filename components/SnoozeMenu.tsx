@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Deadline } from "@/lib/types";
 import { SNOOZE_OPTIONS, SnoozeChoice, isSnoozed, snoozeTarget } from "@/lib/reminders";
 
@@ -12,22 +13,40 @@ interface Props {
 /** Bell button + menu on a card: snooze the reminder for 10 minutes, 1 hour or until tomorrow morning, or clear the snooze. */
 export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const menuId = useId();
   const snoozed = isSnoozed(d);
   const count = SNOOZE_OPTIONS.length + (snoozed ? 1 : 0);
 
+  // The menu is rendered in a portal: the card clips its children (overflow-hidden), which cut the menu off.
   useEffect(() => {
     if (!open) return;
     items.current[0]?.focus();
     const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
     };
+    const onMove = () => setOpen(false); // the anchor moves on scroll/resize: simply close
     document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    window.addEventListener("resize", onMove);
+    window.addEventListener("scroll", onMove, true);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("resize", onMove);
+      window.removeEventListener("scroll", onMove, true);
+    };
   }, [open]);
+
+  function toggle() {
+    if (!open) {
+      const r = button.current?.getBoundingClientRect();
+      if (r) setPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
+    }
+    setOpen((o) => !o);
+  }
 
   function close(returnFocus = true) {
     setOpen(false);
@@ -58,14 +77,14 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
   const label = snoozed ? "Reminder snoozed. Change snooze" : "Snooze reminder";
 
   return (
-    <div ref={root} className="relative">
+    <>
       <button
         ref={button}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) {
             e.preventDefault();
-            setOpen(true);
+            toggle();
           }
         }}
         aria-label={label}
@@ -79,15 +98,17 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
         </svg>
       </button>
 
-      {open && (
+      {open && pos && createPortal(
         <div
+          ref={menu}
           id={menuId}
           role="menu"
           aria-label={`Snooze “${d.title}”`}
           onKeyDown={onMenuKey}
-          className="absolute right-0 top-full mt-1 z-30 min-w-[11rem] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-1"
+          style={{ position: "fixed", top: pos.top, right: pos.right }}
+          className="z-50 min-w-[11rem] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-1"
         >
-          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400" aria-hidden>
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" aria-hidden>
             Snooze for
           </div>
           {SNOOZE_OPTIONS.map((o, i) => (
@@ -111,8 +132,9 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
               Clear snooze
             </button>
           )}
-        </div>
+        </div>,
+        document.querySelector("main") ?? document.body // inside the page landmark, so screen readers keep it in context
       )}
-    </div>
+    </>
   );
 }
