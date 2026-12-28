@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Deadline } from "@/lib/types";
 import { SNOOZE_OPTIONS, SnoozeChoice, isSnoozed, snoozeTarget } from "@/lib/reminders";
+import { IconBell, IconBellOff } from "./icons";
 
 interface Props {
   deadline: Deadline;
@@ -91,11 +92,9 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        className={`p-1.5 rounded-lg transition-colors hover:bg-white/70 dark:hover:bg-white/10 ${snoozed ? "text-violet-600 dark:text-violet-300" : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}
+        className={`icon-btn ${snoozed ? "!text-[color:var(--brand)]" : ""}`}
       >
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-        </svg>
+        {snoozed ? <IconBellOff className="h-4 w-4" /> : <IconBell className="h-4 w-4" />}
       </button>
 
       {open && pos && createPortal(
@@ -106,9 +105,9 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
           aria-label={`Snooze “${d.title}”`}
           onKeyDown={onMenuKey}
           style={{ position: "fixed", top: pos.top, right: pos.right }}
-          className="z-50 min-w-[11rem] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-1"
+          className="pop z-50 min-w-[12.5rem] rounded-2xl border border-line bg-surface-solid p-1.5 shadow-[var(--shadow-3)]"
         >
-          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" aria-hidden>
+          <div className="px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-ink-3" aria-hidden>
             Snooze for
           </div>
           {SNOOZE_OPTIONS.map((o, i) => (
@@ -117,7 +116,7 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
               ref={(el) => { items.current[i] = el; }}
               role="menuitem"
               onClick={() => choose(o.id)}
-              className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-slate-100 dark:focus:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink focus:bg-surface-2 focus:text-ink"
             >
               {o.label}
             </button>
@@ -127,7 +126,7 @@ export default function SnoozeMenu({ deadline: d, onSnooze }: Props) {
               ref={(el) => { items.current[SNOOZE_OPTIONS.length] = el; }}
               role="menuitem"
               onClick={() => { onSnooze(d.id, null); close(); }}
-              className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 focus:bg-red-50 dark:focus:bg-red-950/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              className="urg-overdue w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[color:var(--u-ink)] hover:bg-[color:var(--u-soft)] focus:bg-[color:var(--u-soft)]"
             >
               Clear snooze
             </button>
