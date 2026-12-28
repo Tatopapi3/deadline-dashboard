@@ -16,6 +16,8 @@
 
 <sub>Screenshots use sample deadlines.</sub>
 
+<p align="center"><img src="docs/screenshots/quick-add-form.png" alt="Quick add result: the form is pre-filled and shows what Claude understood" width="640"></p>
+
 <p align="center"><img src="docs/screenshots/snooze-menu.png" alt="The snooze menu on a deadline card: 10 minutes, 1 hour, tomorrow morning" width="640"></p>
 
 ## The problem
@@ -24,7 +26,7 @@ Bills, renewals, school work and subscriptions end up in five different places (
 
 ## Features
 
-- **Urgency at a glance**: each deadline is Overdue, Due Today (later today), Due Soon (within 3 days), This Week, or Upcoming, with a colour accent and a live "3 days left" / "5h overdue" label. The summary counts use the same rules as the lists they open.
+- **Urgency at a glance**: each deadline is Overdue, Due Today (later today), Due Soon (within 3 days), This Week, or Upcoming, with a colour accent from a colour-blind-safe palette plus an icon and a live "3 days left" / "5h overdue" label (colour is never the only signal). A "Needs you now" card at the top counts down to the most pressing deadline. The summary counts use the same rules as the lists they open.
 - **Summary cards** (Active, Due Today, This Week, Overdue) that double as quick filters.
 - **Filter and sort**: Active / Done / All, category chips, urgency filter, and sorting by due date (either way), recently added, category or title.
 - **Categories**: Bills, Subscriptions, School, Work, Personal and Renewal by default, plus any custom category you type.
