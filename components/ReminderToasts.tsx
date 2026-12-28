@@ -32,11 +32,11 @@ export default function ReminderToasts({ alerts, deadlines, onSnooze, onDismiss 
 
   return (
     <div role="region" aria-label="Reminders" aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[22rem]">
-      {shown.map(({ alert, deadline: d }) => (
+      {shown.map(({ alert, deadline: d }, i) => (
         <div
           key={alert.id}
           onKeyDown={(e) => { if (e.key === "Escape") onDismiss(alert.id); }}
-          className="slide-in pointer-events-auto relative overflow-hidden rounded-2xl border border-line bg-surface-solid p-4 shadow-[var(--shadow-3)]"
+          className={`slide-in pointer-events-auto relative ${i > 0 ? "max-sm:hidden " : ""} overflow-hidden rounded-2xl border border-line bg-surface-solid p-4 shadow-[var(--shadow-3)]`}
         >
           <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: "var(--brand-grad)" }} />
           <div className="flex items-start gap-3">
@@ -56,7 +56,8 @@ export default function ReminderToasts({ alerts, deadlines, onSnooze, onDismiss 
           </div>
         </div>
       ))}
-      {hidden > 0 && <p className="pointer-events-auto text-center text-xs font-semibold text-ink-3">+{hidden} more reminder{hidden === 1 ? "" : "s"}</p>}
+      {hidden > 0 && <p className="pointer-events-auto text-center text-xs font-semibold text-ink-3 max-sm:hidden">+{hidden} more reminder{hidden === 1 ? "" : "s"}</p>}
+      {shown.length + hidden > 1 && <p className="pointer-events-auto text-center text-xs font-semibold text-ink-3 sm:hidden">+{shown.length + hidden - 1} more reminder{shown.length + hidden - 1 === 1 ? "" : "s"}</p>}
     </div>
   );
 }
