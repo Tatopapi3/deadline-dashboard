@@ -3,6 +3,9 @@
 import { useState } from "react";
 import type { DeadlineInput } from "@/lib/types";
 import { toLocalInput } from "@/lib/localTime";
+import { IconSparkle } from "./icons";
+
+const EXAMPLES = ["Pay rent on the 1st every month", "Dentist Friday 3pm, remind me a day before", "Renew passport by March 3"];
 
 export interface DeadlineDraft {
   title: string;
@@ -47,26 +50,32 @@ export default function QuickAdd({ categories, onDraft }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="mb-5" aria-label="Quick add a deadline with AI">
-      <div className="flex gap-2">
+    <form onSubmit={submit} aria-label="Quick add a deadline with AI" className="panel p-3 sm:p-4">
+      <label htmlFor="quick-add" className="flex items-center gap-2 px-1 pb-2 text-sm font-extrabold text-ink">
+        <span className="grid h-6 w-6 place-items-center rounded-lg text-white" style={{ background: "var(--brand-grad)" }}><IconSparkle className="h-3.5 w-3.5" /></span>
+        Quick add
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
+          id="quick-add"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={400}
-          placeholder='Type it like you’d say it: "renew passport by March 3, remind me a week before"'
-          className="flex-1 min-w-0 glass shadow-sm border border-slate-200/80 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+          placeholder="Say it the way you would to a friend…"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-solid px-4 text-[15px] text-ink placeholder:text-ink-3"
         />
-        <button
-          type="submit"
-          disabled={busy || !text.trim()}
-          className="flex-shrink-0 flex items-center gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 shadow-lg shadow-violet-500/25 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold px-5 rounded-2xl transition-all"
-        >
-          <span aria-hidden>✨</span>
-          {busy ? "Reading…" : "Quick add"}
+        <button type="submit" disabled={busy || !text.trim()} className="btn btn-primary min-h-12 sm:px-6">
+          {busy ? "Reading…" : "Add it"}
         </button>
       </div>
-      <p className="mt-1.5 text-[11px] text-slate-400" aria-live="polite">
-        {error ? <span className="text-red-500">{error}</span> : "Claude reads this one sentence and fills in the form for you to confirm. Nothing is saved until you do."}
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-semibold text-ink-3">Try:</span>
+        {EXAMPLES.map((ex) => (
+          <button key={ex} type="button" onClick={() => setText(ex)} className="chip hover:border-[color:var(--brand)] hover:text-ink">{ex}</button>
+        ))}
+      </div>
+      <p className="mt-2 px-1 text-xs text-ink-3" aria-live="polite">
+        {error ? <span className="font-semibold" style={{ color: "#b3470a" }}>{error}</span> : "Claude reads the sentence and fills in the form. Nothing is saved until you confirm."}
       </p>
     </form>
   );
