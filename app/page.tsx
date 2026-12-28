@@ -5,6 +5,10 @@ import { useDeadlines } from "@/hooks/useDeadlines";
 import { useNotifications } from "@/hooks/useNotifications";
 import Header from "@/components/Header";
 import SummaryCards from "@/components/SummaryCards";
+import NextUp from "@/components/NextUp";
+import EmptyState from "@/components/EmptyState";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { IconBell } from "@/components/icons";
 import FilterBar, { type StatusFilter, type UrgencyFilter, type SortBy } from "@/components/FilterBar";
 import DeadlineCard from "@/components/DeadlineCard";
 import DeadlineForm from "@/components/DeadlineForm";
@@ -13,7 +17,7 @@ import AiPlan from "@/components/AiPlan";
 import ReminderToasts from "@/components/ReminderToasts";
 import { Deadline, DeadlineInput } from "@/lib/types";
 import { getUrgency } from "@/lib/urgency";
-import { computeStats } from "@/lib/stats";
+import { computeStats, countByUrgency, nextUp } from "@/lib/stats";
 import { buildIcs, icsFileName } from "@/lib/ics";
 import { downloadText } from "@/lib/download";
 
@@ -41,6 +45,8 @@ export default function Home() {
   const stats = useMemo(() => computeStats(deadlines), [deadlines]);
 
   const openCount = useMemo(() => deadlines.filter((d) => !d.isComplete).length, [deadlines]);
+  const counts = useMemo(() => countByUrgency(deadlines), [deadlines]);
+  const next = useMemo(() => nextUp(deadlines), [deadlines]);
 
   function handleExport() {
     downloadText(icsFileName(), buildIcs(deadlines), "text/calendar");
@@ -75,15 +81,10 @@ export default function Home() {
     return list;
   }, [deadlines, statusFilter, categoryFilter, urgencyFilter, sortBy]);
 
-  // Summary card click → quick-filter
-  function handleSummaryClick(filter: "all" | "today" | "week" | "overdue") {
+  // Summary legend click → quick-filter (clicking the active level again shows everything)
+  function handleSummaryClick(level: "all" | "overdue" | "today" | "soon" | "week" | "later") {
     setStatusFilter("active");
-    switch (filter) {
-      case "all":     setUrgencyFilter("all"); break;
-      case "today":   setUrgencyFilter("today"); break;
-      case "week":    setUrgencyFilter("thisWeek"); break;
-      case "overdue": setUrgencyFilter("overdue"); break;
-    }
+    setUrgencyFilter(level === "all" || urgencyFilter === level ? "all" : level);
   }
 
   async function handleSubmit(input: DeadlineInput) {
@@ -120,129 +121,90 @@ export default function Home() {
     setDraft(null);
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-slate-400 text-sm animate-pulse">Loading…</div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingSkeleton />;
+
+  const headline = stats.overdue > 0 ? `${stats.overdue} overdue.` : stats.today > 0 ? `${stats.today} due today.` : stats.total > 0 ? "You're on track." : "A clean slate.";
+  const subline = stats.total > 0 ? `${stats.total} open, ${stats.week} in the next 7 days.` : "Add your first deadline.";
+  const filtersActive = categoryFilter !== "all" || urgencyFilter !== "all" || statusFilter !== "active";
 
   return (
     <>
       <Header onAdd={openAdd} onExport={handleExport} exportCount={openCount} />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:space-y-7 sm:px-6 sm:py-8">
         {/* Notification banner */}
         {permission === "default" && (
-          <div className="mb-5 flex items-center justify-between bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl px-4 py-3">
-            <div>
-              <p className="text-sm font-semibold text-blue-800 dark:text-blue-300">
-                🔔 Enable deadline reminders
-              </p>
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
-                Get browser notifications before your deadlines are due
-              </p>
+          <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3" role="region" aria-label="Enable reminders">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2"><IconBell /></span>
+              <div>
+                <p className="text-sm font-bold text-ink">Get a nudge before things are due</p>
+                <p className="text-[13px] text-ink-2">Turn on browser notifications for your reminders.</p>
+              </div>
             </div>
-            <button
-              onClick={requestPermission}
-              className="flex-shrink-0 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-colors ml-4"
-            >
-              Enable
-            </button>
+            <button onClick={requestPermission} className="btn btn-primary">Enable reminders</button>
           </div>
         )}
 
-        <div className="rise mb-5">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            <span className="gradient-text">
-              {stats.overdue > 0 ? `${stats.overdue} overdue.` : stats.today > 0 ? `${stats.today} due today.` : stats.total > 0 ? "You're on track." : "A clean slate."}
-            </span>{" "}
-            <span className="text-slate-900 dark:text-white">
-              {stats.total > 0 ? `${stats.total} open, ${stats.week} this week.` : "Add your first deadline."}
-            </span>
+        <header className="rise">
+          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-ink-3">{new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
+          <h2 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+            <span className="gradient-text">{headline}</span>{" "}
+            <span className="text-ink">{subline}</span>
           </h2>
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Everything that&apos;s due, in one place, ranked by how urgent it really is.</p>
-        </div>
+        </header>
+
+        {next && <NextUp key={next.id} deadline={next} onComplete={complete} onEdit={openEdit} onSnooze={snooze} />}
 
         <QuickAdd categories={allCategories} onDraft={openDraft} />
 
-        <SummaryCards stats={stats} onCardClick={handleSummaryClick} />
+        {stats.total > 0 && <SummaryCards counts={counts} total={stats.total} active={urgencyFilter} onPick={handleSummaryClick} />}
 
         <AiPlan deadlines={deadlines} />
 
-        <FilterBar
-          categories={allCategories}
-          categoryFilter={categoryFilter}
-          statusFilter={statusFilter}
-          urgencyFilter={urgencyFilter}
-          sortBy={sortBy}
-          onCategoryChange={setCategoryFilter}
-          onStatusChange={setStatusFilter}
-          onUrgencyChange={setUrgencyFilter}
-          onSortChange={setSortBy}
-        />
+        <section aria-label="Your deadlines" className="space-y-4">
+          <FilterBar
+            categories={allCategories}
+            categoryFilter={categoryFilter}
+            statusFilter={statusFilter}
+            urgencyFilter={urgencyFilter}
+            sortBy={sortBy}
+            onCategoryChange={setCategoryFilter}
+            onStatusChange={setStatusFilter}
+            onUrgencyChange={setUrgencyFilter}
+            onSortChange={setSortBy}
+          />
 
-        {/* Deadline list */}
-        <div className="mt-5 space-y-2.5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-extrabold uppercase tracking-[0.12em] text-ink-3">{statusFilter === "completed" ? "Completed" : statusFilter === "all" ? "Everything" : "Coming up"}</h2>
+            <p className="text-sm font-semibold text-ink-3" aria-live="polite">{filtered.length} deadline{filtered.length !== 1 ? "s" : ""}{filtersActive ? " shown" : ""}</p>
+          </div>
+
           {filtered.length === 0 ? (
-            <div className="text-center py-20">
-              {deadlines.length === 0 ? (
-                <>
-                  <p className="text-4xl mb-4">📋</p>
-                  <h3 className="text-base font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    No deadlines yet
-                  </h3>
-                  <p className="text-sm text-slate-400 mb-6">
-                    Add your first deadline to get started
-                  </p>
-                  <button
-                    onClick={openAdd}
-                    className="bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors"
-                  >
-                    Add Deadline
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="text-4xl mb-3">🔍</p>
-                  <p className="text-sm text-slate-400">
-                    No deadlines match your current filters
-                  </p>
-                  <button
-                    onClick={() => {
-                      setCategoryFilter("all");
-                      setUrgencyFilter("all");
-                      setStatusFilter("all");
-                    }}
-                    className="mt-4 text-xs text-violet-600 dark:text-violet-400 hover:underline"
-                  >
-                    Clear filters
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            filtered.map((d) => (
-              <DeadlineCard
-                key={d.id}
-                deadline={d}
-                onEdit={openEdit}
-                onDelete={remove}
-                onComplete={complete}
-                onUncomplete={uncomplete}
-                onSnooze={snooze}
+            deadlines.length === 0 ? (
+              <EmptyState kind="empty" onAdd={openAdd} />
+            ) : statusFilter === "completed" && deadlines.every((d) => !d.isComplete) ? (
+              <EmptyState kind="done" />
+            ) : (
+              <EmptyState
+                kind="nomatch"
+                onClear={() => {
+                  setCategoryFilter("all");
+                  setUrgencyFilter("all");
+                  setStatusFilter("all");
+                }}
               />
-            ))
+            )
+          ) : (
+            <div className="space-y-3">
+              {filtered.map((d, i) => (
+                <div key={d.id} style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
+                  <DeadlineCard deadline={d} onEdit={openEdit} onDelete={remove} onComplete={complete} onUncomplete={uncomplete} onSnooze={snooze} />
+                </div>
+              ))}
+            </div>
           )}
-        </div>
-
-        {/* Subtle result count */}
-        {filtered.length > 0 && (
-          <p className="text-center text-xs text-slate-300 dark:text-slate-600 mt-8">
-            {filtered.length} deadline{filtered.length !== 1 ? "s" : ""}
-          </p>
-        )}
+        </section>
       </main>
 
       <ReminderToasts alerts={alerts} deadlines={deadlines} onSnooze={snooze} onDismiss={dismissAlert} />

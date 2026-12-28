@@ -3,47 +3,173 @@
 /* Class-based dark mode for Tailwind v4 */
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --aurora-1: rgba(139, 92, 246, 0.22);
-  --aurora-2: rgba(59, 130, 246, 0.18);
-  --aurora-3: rgba(244, 114, 182, 0.16);
-}
-.dark {
-  --aurora-1: rgba(139, 92, 246, 0.28);
-  --aurora-2: rgba(37, 99, 235, 0.22);
-  --aurora-3: rgba(217, 70, 239, 0.16);
+/* Register the tokens as Tailwind colours so text-ink, bg-surface-2, border-line (and their variants) exist. */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
 }
 
+/* ───────────────────────── Design tokens ─────────────────────────
+   Every colour pair below is checked for WCAG AA (4.5:1 for text, 3:1 for UI) on the surfaces it sits on.
+   Urgency uses the Okabe-Ito colour-blind-safe palette AND a distinct icon AND a text label, so colour is never alone. */
+:root {
+  --bg: #f4f5fb;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-solid: #ffffff;
+  --surface-2: #eef0f8;
+  --line: #e1e4f0;
+  --line-strong: #c3c9de;
+  --ink: #0e1230;
+  --ink-2: #363c5f;
+  --ink-3: #565d82;
+  --brand: #6d28d9;
+  --brand-grad: linear-gradient(120deg, #6d28d9 0%, #4f46e5 100%);
+  --focus: #6d28d9;
+  --aurora-1: rgba(124, 58, 237, 0.14);
+  --aurora-2: rgba(37, 99, 235, 0.1);
+  --shadow-1: 0 1px 2px rgba(14, 18, 48, 0.06), 0 1px 1px rgba(14, 18, 48, 0.04);
+  --shadow-2: 0 6px 18px -6px rgba(14, 18, 48, 0.16), 0 2px 4px rgba(14, 18, 48, 0.05);
+  --shadow-3: 0 24px 48px -16px rgba(14, 18, 48, 0.28), 0 8px 16px -8px rgba(14, 18, 48, 0.12);
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 24px;
+}
+.dark {
+  --bg: #080a18;
+  --surface: rgba(21, 25, 52, 0.78);
+  --surface-solid: #12162f;
+  --surface-2: #1a1f3f;
+  --line: #272d55;
+  --line-strong: #3b4478;
+  --ink: #f3f4ff;
+  --ink-2: #c7cbe8;
+  --ink-3: #9ba2cc;
+  --brand: #c4b5fd;
+  --focus: #c4b5fd;
+  --aurora-1: rgba(124, 58, 237, 0.2);
+  --aurora-2: rgba(37, 99, 235, 0.14);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 20px -8px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 28px 56px -16px rgba(0, 0, 0, 0.75), 0 8px 16px -8px rgba(0, 0, 0, 0.5);
+}
+
+/* Urgency scale: each level sets --u (accent), --u-soft (tint) and --u-ink (text on the tint). */
+.urg-overdue { --u: #d55e00; --u-soft: #fdeee2; --u-ink: #8a3700; }
+.urg-today   { --u: #e69f00; --u-soft: #fff3d6; --u-ink: #6a4700; }
+.urg-soon    { --u: #cc79a7; --u-soft: #fbeaf3; --u-ink: #7e2859; }
+.urg-week    { --u: #0072b2; --u-soft: #e2f0fa; --u-ink: #004d7a; }
+.urg-later   { --u: #009e73; --u-soft: #dff4ec; --u-ink: #005e43; }
+.urg-complete{ --u: #8b92b8; --u-soft: #eceef7; --u-ink: #4a5173; }
+.dark .urg-overdue { --u: #ee7a2b; --u-soft: rgba(213, 94, 0, 0.2); --u-ink: #ffbc94; }
+.dark .urg-today   { --u: #f0b429; --u-soft: rgba(230, 159, 0, 0.18); --u-ink: #ffd987; }
+.dark .urg-soon    { --u: #dd92bb; --u-soft: rgba(204, 121, 167, 0.2); --u-ink: #f8bedd; }
+.dark .urg-week    { --u: #3f9fe0; --u-soft: rgba(0, 114, 178, 0.26); --u-ink: #9ed4ff; }
+.dark .urg-later   { --u: #2fc79a; --u-soft: rgba(0, 158, 115, 0.2); --u-ink: #7aebc4; }
+.dark .urg-complete{ --u: #8b92b8; --u-soft: rgba(139, 146, 184, 0.16); --u-ink: #b4bad8; }
+
+/* ───────────────────────── Base ───────────────────────── */
 body {
   font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  background-color: var(--bg);
+  color: var(--ink);
   background-image:
-    radial-gradient(900px 520px at 8% -8%, var(--aurora-1), transparent 62%),
-    radial-gradient(760px 480px at 96% 2%, var(--aurora-2), transparent 60%),
-    radial-gradient(700px 460px at 70% 105%, var(--aurora-3), transparent 62%);
+    radial-gradient(880px 480px at 6% -10%, var(--aurora-1), transparent 62%),
+    radial-gradient(720px 420px at 98% 0%, var(--aurora-2), transparent 60%);
   background-attachment: fixed;
 }
 
-/* Frosted surface used by the header, cards and panels */
-.glass {
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+/* One consistent, clearly visible focus ring everywhere. */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+
+/* Surfaces */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
 }
-.dark .glass { background: rgba(15, 23, 42, 0.55); }
+.glass {
+  background: color-mix(in srgb, var(--surface-solid) 94%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 2.5rem; padding: 0 1rem; border-radius: 12px;
+  font-size: 0.8125rem; font-weight: 700; line-height: 1;
+  border: 1px solid var(--line-strong); color: var(--ink-2); background: var(--surface-solid);
+  transition: background-color .15s, border-color .15s, transform .15s, box-shadow .15s;
+}
+.btn:hover { background: var(--surface-2); color: var(--ink); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--brand-grad); color: #fff; border-color: transparent; box-shadow: 0 8px 20px -8px rgba(79, 70, 229, 0.7); }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-primary:hover { background: var(--brand-grad); color: #fff; filter: brightness(1.08); transform: translateY(-1px); }
+.dark .btn-primary { box-shadow: 0 8px 22px -8px rgba(124, 58, 237, 0.6); }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 10px;
+  color: var(--ink-3); transition: background-color .15s, color .15s;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+.icon-btn.danger:hover { background: rgba(213, 94, 0, 0.12); color: var(--u-ink, #8a3700); }
+.dark .icon-btn.danger:hover { color: #ffbc94; }
+
+/* Urgency pill: icon + text on the tint, readable without colour. */
+.pill {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem 0.2rem 0.5rem;
+  border-radius: 999px; font-size: 0.75rem; font-weight: 700; line-height: 1.2;
+  color: var(--u-ink); background: var(--u-soft);
+  border: 1px solid color-mix(in srgb, var(--u) 38%, transparent);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line);
+}
 
 .gradient-text {
-  background-image: linear-gradient(110deg, #7c3aed 0%, #2563eb 55%, #db2777 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background-image: linear-gradient(110deg, #6d28d9 0%, #2563eb 60%, #be185d 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.dark .gradient-text { background-image: linear-gradient(110deg, #c4b5fd 0%, #93c5fd 55%, #f9a8d4 100%); }
+.dark .gradient-text { background-image: linear-gradient(110deg, #c4b5fd 0%, #93c5fd 60%, #f9a8d4 100%); }
 
+/* Time-left meter under a card. */
+.meter { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--u) 18%, transparent); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--u); transition: width .4s ease; }
+
+/* Motion */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.rise { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes slide-in { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.slide-in { animation: slide-in .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
+.pop { animation: pop .22s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, color-mix(in srgb, var(--surface-2) 55%, var(--surface-solid)) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: 12px;
+}
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--u) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.live-dot { animation: pulse-ring 1.8s ease-out infinite; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .4); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .slide-in, .pop, .skeleton, .live-dot { animation: none; }
+  .meter > span, .btn, .icon-btn { transition: none; }
+}

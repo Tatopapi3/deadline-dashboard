@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Deadline, DeadlineInput, DEFAULT_CATEGORIES } from "@/lib/types";
 import { RECURRING_LABELS } from "@/lib/recurring";
+import { IconClose, IconSparkle } from "./icons";
 
 interface Props {
   deadline: Deadline | null; // null = add mode
@@ -93,9 +94,11 @@ export default function DeadlineForm({ deadline, draft = null, categories, onSub
   }, [onClose]);
 
   const inputCls =
-    "w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-colors";
-  const labelCls =
-    "block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5";
+    "w-full min-h-11 rounded-xl border border-line-strong bg-surface-solid px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-3";
+  const labelCls = "mb-1.5 block text-xs font-bold text-ink-2";
+  const errCls = "mt-1.5 text-xs font-semibold";
+  const errStyle = { color: "#b3470a" } as const;
+  const errBorder = "!border-[#b3470a]";
 
   // Build category select options — default cats + any custom cats already in use
   const extraCats = categories.filter(
@@ -105,49 +108,53 @@ export default function DeadlineForm({ deadline, draft = null, categories, onSub
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+        className="pop flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-3xl border border-line bg-surface-solid shadow-[var(--shadow-3)] sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? "Edit deadline" : "Add deadline"}
       >
         {/* Modal header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex-shrink-0">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            {isEdit ? "Edit Deadline" : "New Deadline"}
-          </h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+        <div className="flex flex-shrink-0 items-center justify-between border-b border-line px-5 py-4 sm:px-6">
+          <h2 className="text-lg font-extrabold text-ink">{isEdit ? "Edit deadline" : "New deadline"}</h2>
+          <button onClick={onClose} aria-label="Close" className="icon-btn -mr-2"><IconClose /></button>
         </div>
 
+        {draft && !isEdit && (
+          <div className="mx-5 mt-4 rounded-2xl border border-line bg-surface-2 p-3 sm:mx-6" aria-label="What Claude understood">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-ink-2">
+              <IconSparkle className="h-3.5 w-3.5 text-[color:var(--brand)]" /> Claude understood — check it, then save
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="chip">{draft.category}</span>
+              <span className="chip">{new Date(draft.dueDate).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+              {draft.recurring !== "none" && <span className="chip">{RECURRING_LABELS[draft.recurring]}</span>}
+              {draft.reminderDaysBefore > 0 && <span className="chip">Reminder {draft.reminderDaysBefore}d before</span>}
+            </div>
+          </div>
+        )}
+
         {/* Form body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Title */}
           <div>
             <label className={labelCls} htmlFor="title">
-              Title *
+              Title
             </label>
             <input
               id="title"
               type="text"
               value={form.title}
               onChange={(e) => set("title", e.target.value)}
-              className={`${inputCls} ${errors.title ? "border-red-400 focus:ring-red-400" : ""}`}
-              placeholder="e.g. Pay rent, Submit report..."
+              className={`${inputCls} ${errors.title ? errBorder : ""}`}
+              placeholder="e.g. Pay rent, Submit report…"
               autoFocus
             />
-            {errors.title && <p className="text-xs text-red-500 mt-1">{errors.title}</p>}
+            {errors.title && <p className={errCls} style={errStyle} role="alert">{errors.title}</p>}
           </div>
 
           {/* Category */}
@@ -180,27 +187,27 @@ export default function DeadlineForm({ deadline, draft = null, categories, onSub
                 type="text"
                 value={customCat}
                 onChange={(e) => { setCustomCat(e.target.value); setErrors((er) => ({ ...er, customCat: undefined })); }}
-                className={`${inputCls} mt-2 ${errors.customCat ? "border-red-400 focus:ring-red-400" : ""}`}
+                className={`${inputCls} mt-2 ${errors.customCat ? errBorder : ""}`}
                 placeholder="Enter category name"
                 autoFocus
               />
             )}
-            {errors.customCat && <p className="text-xs text-red-500 mt-1">{errors.customCat}</p>}
+            {errors.customCat && <p className={errCls} style={errStyle} role="alert">{errors.customCat}</p>}
           </div>
 
           {/* Due date */}
           <div>
             <label className={labelCls} htmlFor="dueDate">
-              Due Date & Time *
+              Due date &amp; time
             </label>
             <input
               id="dueDate"
               type="datetime-local"
               value={form.dueDate}
               onChange={(e) => set("dueDate", e.target.value)}
-              className={`${inputCls} ${errors.dueDate ? "border-red-400 focus:ring-red-400" : ""}`}
+              className={`${inputCls} ${errors.dueDate ? errBorder : ""}`}
             />
-            {errors.dueDate && <p className="text-xs text-red-500 mt-1">{errors.dueDate}</p>}
+            {errors.dueDate && <p className={errCls} style={errStyle} role="alert">{errors.dueDate}</p>}
           </div>
 
           {/* Recurring + Reminder */}
@@ -246,7 +253,7 @@ export default function DeadlineForm({ deadline, draft = null, categories, onSub
           {/* Notes */}
           <div>
             <label className={labelCls} htmlFor="notes">
-              Notes (optional)
+              Notes <span className="font-medium text-ink-3">(optional)</span>
             </label>
             <textarea
               id="notes"
@@ -259,32 +266,10 @@ export default function DeadlineForm({ deadline, draft = null, categories, onSub
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 active:bg-violet-800 disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors"
-            >
-              {submitting ? (
-                <>
-                  <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Saving…
-                </>
-              ) : isEdit ? (
-                "Save Changes"
-              ) : (
-                "Add Deadline"
-              )}
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
+            <button type="button" onClick={onClose} className="btn btn-ghost">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn btn-primary min-w-36">
+              {submitting ? "Saving…" : isEdit ? "Save changes" : "Add deadline"}
             </button>
           </div>
         </form>

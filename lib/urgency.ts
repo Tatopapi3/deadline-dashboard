@@ -72,3 +72,41 @@ export function formatDueDate(dueDate: string, now: Date = new Date()): string {
   });
   return `${date} at ${time}`;
 }
+
+export interface CountdownParts {
+  /** "left" before the deadline, "over" after it has passed. */
+  direction: "left" | "over";
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+/** Splits the distance to a deadline into days/hours/minutes/seconds for the live countdown. */
+export function countdownParts(dueDate: string, now: Date = new Date()): CountdownParts | null {
+  const ms = new Date(dueDate).getTime() - now.getTime();
+  if (Number.isNaN(ms)) return null;
+  const abs = Math.abs(ms);
+  const total = Math.floor(abs / 1000);
+  return {
+    direction: ms < 0 ? "over" : "left",
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  };
+}
+
+/**
+ * How much of the time between creating a deadline and its due date has been used, 0 to 1.
+ * Overdue items are full; a deadline created after its due date (or with unreadable dates) counts as full too.
+ */
+export function timeUsed(createdAt: string, dueDate: string, now: Date = new Date()): number {
+  const start = new Date(createdAt).getTime();
+  const end = new Date(dueDate).getTime();
+  const t = now.getTime();
+  if ([start, end, t].some(Number.isNaN)) return 1;
+  if (t >= end) return 1;
+  if (end <= start) return 1;
+  return Math.max(0, Math.min(1, (t - start) / (end - start)));
+}

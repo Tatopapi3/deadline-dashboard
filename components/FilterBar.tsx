@@ -17,118 +17,80 @@ interface Props {
 }
 
 const STATUS_TABS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "completed", label: "Done" },
+  { value: "all", label: "All" },
 ];
 
 const URGENCY_OPTIONS: { value: UrgencyFilter; label: string }[] = [
-  { value: "all", label: "All urgency" },
-  { value: "overdue", label: "🔴 Overdue" },
-  { value: "today", label: "🟠 Due Today" },
-  { value: "soon", label: "🟡 Due Soon" },
-  { value: "thisWeek", label: "🔵 This Week" },
-  { value: "later", label: "🟢 Later" },
+  { value: "all", label: "Any urgency" },
+  { value: "overdue", label: "Overdue" },
+  { value: "today", label: "Due today" },
+  { value: "soon", label: "Due soon" },
+  { value: "thisWeek", label: "Next 7 days" },
+  { value: "week", label: "This week (4-7 days)" },
+  { value: "later", label: "Upcoming" },
 ];
 
 const SORT_OPTIONS: { value: SortBy; label: string }[] = [
-  { value: "dueDate", label: "Due date ↑" },
-  { value: "dueDateDesc", label: "Due date ↓" },
+  { value: "dueDate", label: "Soonest first" },
+  { value: "dueDateDesc", label: "Latest first" },
   { value: "createdAt", label: "Recently added" },
   { value: "category", label: "Category A–Z" },
   { value: "title", label: "Title A–Z" },
 ];
 
-export default function FilterBar({
-  categories,
-  categoryFilter,
-  statusFilter,
-  urgencyFilter,
-  sortBy,
-  onCategoryChange,
-  onStatusChange,
-  onUrgencyChange,
-  onSortChange,
-}: Props) {
-  const selectClass =
-    "text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-600 dark:text-slate-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-400";
+const selectCls =
+  "min-h-10 cursor-pointer appearance-none rounded-xl border border-line-strong bg-surface-solid bg-[length:1rem] bg-[right_0.7rem_center] bg-no-repeat py-2 pl-3 pr-9 text-sm font-semibold text-ink-2 hover:text-ink";
+const chevron = {
+  backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23767da6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
+};
 
+export default function FilterBar({ categories, categoryFilter, statusFilter, urgencyFilter, sortBy, onCategoryChange, onStatusChange, onUrgencyChange, onSortChange }: Props) {
   return (
-    <div className="space-y-3">
-      {/* Status tabs */}
-      <div className="flex items-center gap-3">
-        <div className="flex gap-0.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+    <div className="space-y-3" role="group" aria-label="Filter and sort deadlines">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex gap-0.5 rounded-xl border border-line bg-surface-2 p-1" role="group" aria-label="Status">
           {STATUS_TABS.map((t) => (
             <button
               key={t.value}
               onClick={() => onStatusChange(t.value)}
               aria-pressed={statusFilter === t.value}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
-                statusFilter === t.value
-                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
+              className={`min-h-9 rounded-lg px-3.5 text-sm font-bold transition-colors ${statusFilter === t.value ? "bg-surface-solid text-ink shadow-[var(--shadow-1)]" : "text-ink-3 hover:text-ink"}`}
             >
               {t.label}
             </button>
           ))}
         </div>
 
-        <div className="flex-1" />
-
-        {/* Urgency + Sort selects */}
-        <select
-          value={urgencyFilter}
-          aria-label="Filter by urgency"
-          onChange={(e) => onUrgencyChange(e.target.value as UrgencyFilter)}
-          className={selectClass}
-        >
-          {URGENCY_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={sortBy}
-          aria-label="Sort deadlines"
-          onChange={(e) => onSortChange(e.target.value as SortBy)}
-          className={selectClass}
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <select value={urgencyFilter} aria-label="Filter by urgency" onChange={(e) => onUrgencyChange(e.target.value as UrgencyFilter)} className={selectCls} style={chevron}>
+            {URGENCY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <select value={sortBy} aria-label="Sort deadlines" onChange={(e) => onSortChange(e.target.value as SortBy)} className={selectCls} style={chevron}>
+            {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
       </div>
 
-      {/* Category pills */}
-      <div className="flex gap-1.5 flex-wrap">
-        <button
-          onClick={() => onCategoryChange("all")}
-          className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
-            categoryFilter === "all"
-              ? "bg-slate-800 dark:bg-white text-white dark:text-slate-900 border-transparent"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500"
-          }`}
-        >
-          All
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c}
-            onClick={() => onCategoryChange(c)}
-            className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
-              categoryFilter === c
-                ? "bg-violet-600 text-white border-transparent"
-                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-violet-400 dark:hover:border-violet-600"
-            }`}
-          >
-            {c}
-          </button>
-        ))}
+      {/* One scrolling row on small screens instead of a wrapping wall of pills */}
+      <div className="-mx-4 sm:mx-0">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-1 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Category">
+          {["all", ...categories].map((c) => {
+            const on = categoryFilter === c;
+            return (
+              <button
+                key={c}
+                onClick={() => onCategoryChange(c)}
+                aria-pressed={on}
+                className={`min-h-9 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors ${on ? "border-transparent text-white" : "border-line-strong bg-surface-solid text-ink-2 hover:border-[color:var(--brand)] hover:text-ink"}`}
+                style={on ? { background: "var(--brand-grad)" } : undefined}
+              >
+                {c === "all" ? "All categories" : c}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
